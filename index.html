@@ -749,4 +749,151 @@
             // UI更新
             updateUI();
             
-            // 
+            // ゲームオーバーチェック
+            checkGameOver();
+            
+            requestAnimationFrame(gameLoop);
+        }
+
+        // ===== 入力処理 =====
+        
+        function getMousePos(e) {
+            const rect = canvas.getBoundingClientRect();
+            const scaleX = canvas.width / rect.width;
+            const scaleY = canvas.height / rect.height;
+            return {
+                x: (e.clientX - rect.left) * scaleX,
+                y: (e.clientY - rect.top) * scaleY
+            };
+        }
+
+        function getTouchPos(e) {
+            const rect = canvas.getBoundingClientRect();
+            const scaleX = canvas.width / rect.width;
+            const scaleY = canvas.height / rect.height;
+            return {
+                x: (e.touches[0].clientX - rect.left) * scaleX,
+                y: (e.touches[0].clientY - rect.top) * scaleY
+            };
+        }
+
+        // マウスイベント
+        canvas.addEventListener('mousedown', (e) => {
+            if (!gameRunning) return;
+            e.preventDefault();
+            mousePos = getMousePos(e);
+            isMouseDown = true;
+            handleSpray(mousePos.x, mousePos.y);
+        });
+
+        canvas.addEventListener('mousemove', (e) => {
+            if (!gameRunning) return;
+            mousePos = getMousePos(e);
+        });
+
+        canvas.addEventListener('mouseup', (e) => {
+            e.preventDefault();
+            isMouseDown = false;
+        });
+
+        canvas.addEventListener('mouseleave', () => {
+            isMouseDown = false;
+        });
+
+        // タッチイベント
+        canvas.addEventListener('touchstart', (e) => {
+            if (!gameRunning) return;
+            e.preventDefault();
+            mousePos = getTouchPos(e);
+            isTouching = true;
+            handleSpray(mousePos.x, mousePos.y);
+        });
+
+        canvas.addEventListener('touchmove', (e) => {
+            if (!gameRunning) return;
+            e.preventDefault();
+            mousePos = getTouchPos(e);
+        });
+
+        canvas.addEventListener('touchend', (e) => {
+            e.preventDefault();
+            isTouching = false;
+        });
+
+        // コンテキストメニュー無効化
+        canvas.addEventListener('contextmenu', (e) => {
+            e.preventDefault();
+        });
+
+        // ===== ゲーム初期化 =====
+        
+        function initGame() {
+            bacteria = [];
+            biofilms = [];
+            sprayParticles = [];
+            clusters = [];
+            connectionLines = [];
+            gameTime = 0;
+            gameRunning = true;
+            
+            // 初期細菌の配置
+            for (let i = 0; i < 8; i++) {
+                const margin = 50;
+                const x = Math.random() * (canvas.width - margin * 2) + margin;
+                const y = Math.random() * (canvas.height - margin * 2) + margin;
+                const types = Object.values(BACTERIA_TYPES);
+                const type = types[Math.floor(Math.random() * types.length)];
+                bacteria.push(new Bacterium(x, y, type));
+            }
+            
+            updatePhase('浮遊細菌（プランクトン状態）', '細菌が個別に浮遊している状態。この段階では除去が比較的容易です。');
+            document.getElementById('gameOver').style.display = 'none';
+        }
+
+        function restartGame() {
+            initGame();
+            requestAnimationFrame(gameLoop);
+        }
+
+        // ===== レスポンシブ対応 =====
+        
+        function resizeCanvas() {
+            const container = canvas.parentElement;
+            const maxWidth = Math.min(window.innerWidth - 40, 900);
+            const maxHeight = Math.min(window.innerHeight - 120, 650);
+            
+            if (maxWidth < 900 || maxHeight < 650) {
+                const scale = Math.min(maxWidth / 900, maxHeight / 650);
+                canvas.style.transform = `scale(${scale})`;
+                canvas.style.transformOrigin = 'top left';
+                container.style.width = `${900 * scale}px`;
+                container.style.height = `${650 * scale}px`;
+            } else {
+                canvas.style.transform = 'none';
+                container.style.width = '900px';
+                container.style.height = '650px';
+            }
+        }
+
+        // ===== イベントリスナー設定 =====
+        
+        window.addEventListener('resize', resizeCanvas);
+        window.addEventListener('orientationchange', () => {
+            setTimeout(resizeCanvas, 100);
+        });
+
+        // ===== ゲーム開始 =====
+        
+        // 初期化とゲーム開始
+        initGame();
+        resizeCanvas();
+        requestAnimationFrame(gameLoop);
+
+        // デバッグ情報（開発用）
+        console.log('Biofilm Busters - PAZCLEAR BR Series デモンストレーション');
+        console.log('教育目的: バイオフィルム形成メカニズムとPAZCLEARの効果を視覚的に理解');
+        console.log('操作方法: マウスクリック/ドラッグまたはタッチでPAZCLEARスプレー');
+        
+    </script>
+</body>
+</html>
